@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Page Pulse</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; background: #0d1117; color: #e6edf3; line-height: 1.5; }
+  h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 10px; }
+  p.subtitle { color: #8b949e; margin-top: -4px; }
+  .row { display: flex; gap: 8px; margin: 20px 0; }
+  input { flex: 1; padding: 10px 12px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #e6edf3; font-size: 0.95rem; }
+  input:focus { outline: none; border-color: #58a6ff; }
+  button { padding: 10px 18px; border-radius: 6px; border: none; background: #238636; color: white; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+  button:hover:not(:disabled) { background: #2ea043; }
+  button:disabled { background: #444; color: #999; cursor: not-allowed; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 4px 20px; margin-top: 10px; }
+  .row2 { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: 12px 0; border-bottom: 1px solid #21262d; }
+  .row2:last-child { border-bottom: none; }
+  .label { color: #8b949e; flex: 0 0 auto; white-space: nowrap; font-size: 0.9rem; }
+  .value { text-align: right; word-break: break-word; }
+  .error { color: #f85149; padding: 16px 0; }
+  footer { margin-top: 40px; text-align: center; color: #8b949e; font-size: 0.8rem; }
+  footer a { color: #58a6ff; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>🔍 Page Pulse</h1>
+<p class="subtitle">Paste a URL to get an instant audit report.</p>
+
+<div class="row">
+  <input id="urlInput" type="text" placeholder="https://example.com" />
+  <button id="auditBtn" onclick="runAudit()">Audit</button>
+</div>
+
+<div id="result"></div>
+
+<footer>
+  Built for Digital Heroes Training Task — <a href="https://digitalheroesco.com" target="_blank">digitalheroesco.com</a>
+</footer>
+
+<script>
+  // Change this to your deployed backend URL once it's live on Render
+  const API_BASE = "http://localhost:8000";
+
+  async function runAudit() {
+    const url = document.getElementById("urlInput").value.trim();
+    const resultDiv = document.getElementById("result");
+    const btn = document.getElementById("auditBtn");
+    if (!url) return;
+
+    btn.disabled = true;
+    btn.textContent = "Auditing...";
+    resultDiv.innerHTML = "";
+
+    try {
+      const res = await fetch(`${API_BASE}/audit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        resultDiv.innerHTML = `<div class="card error">Error: ${data.detail}</div>`;
+        return;
+      }
+
+      if (data.error) {
+        resultDiv.innerHTML = `
+          <div class="card">
+            <div class="row2"><span class="label">Status</span><span class="value">${data.status_code}</span></div>
+            <div class="row2"><span class="label">Response time</span><span class="value">${data.response_time_ms} ms</span></div>
+            <div class="row2"><span class="label">Content-Type</span><span class="value">${data.content_type}</span></div>
+            <div class="error">${data.error}</div>
+          </div>`;
+        return;
+      }
+
+      resultDiv.innerHTML = `
+        <div class="card">
+          <div class="row2"><span class="label">Status</span><span class="value">${data.status_code}</span></div>
+          <div class="row2"><span class="label">Response time</span><span class="value">${data.response_time_ms} ms</span></div>
+          <div class="row2"><span class="label">Final URL</span><span class="value">${data.final_url ?? "—"}</span></div>
+          <div class="row2"><span class="label">Title</span><span class="value">${data.title ?? "—"}</span></div>
+          <div class="row2"><span class="label">Meta description</span><span class="value">${data.meta_description ?? "—"}</span></div>
+          <div class="row2"><span class="label">H1 count</span><span class="value">${data.h1_count}</span></div>
+          <div class="row2"><span class="label">Images total</span><span class="value">${data.images_total}</span></div>
+          <div class="row2"><span class="label">Images missing alt</span><span class="value">${data.images_missing_alt}</span></div>
+          <div class="row2"><span class="label">Approx. word count</span><span class="value">${data.approx_word_count}</span></div>
+        </div>`;
+    } catch (e) {
+      resultDiv.innerHTML = `<div class="card error">Request failed: ${e.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Audit";
+    }
+  }
+
+  document.getElementById("urlInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runAudit();
+  });
+</script>
+
+</body>
+</html>
