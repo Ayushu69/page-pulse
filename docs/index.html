@@ -42,7 +42,7 @@
 
 <script>
   // Change this to your deployed backend URL once it's live on Render
-  const API_BASE = "http://localhost:8000";
+  const API_BASE = "https://page-pulse-fl1n.onrender.com";
 
   async function runAudit() {
     const url = document.getElementById("urlInput").value.trim();
@@ -102,6 +102,6 @@
     if (e.key === "Enter") runAudit();
   });
 </script>
-
+API_BASE
 </body>
 </html>
